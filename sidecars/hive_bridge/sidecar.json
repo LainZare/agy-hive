@@ -1,0 +1,8 @@
+{
+  "command": "node",
+  "args": ["main.mjs"],
+  "restart_policy": "always",
+  "display_name": "Hive Bridge",
+  "description": "Background bridge projecting agy-powertools external subagents onto the official Swarm board.",
+  "has_web_ui": false
+}

@@ -1,0 +1,6 @@
+{
+  "name": "hive",
+  "displayName": "Hive",
+  "description": "Bridge agy-powertools external subagents onto the official Antigravity Swarm board.",
+  "logo": "assets/logo.svg"
+}
