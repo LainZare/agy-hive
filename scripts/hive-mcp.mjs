@@ -237,8 +237,9 @@ export function createHiveMcpServer({ appDataDir, powertoolsDataDir } = {}) {
 function isMainModule() {
   if (!process.argv[1]) return false;
   try {
-    const selfPath = realpathSync(fileURLToPath(import.meta.url)).toLowerCase();
-    const entryPath = realpathSync(resolve(process.argv[1])).toLowerCase();
+    const norm = (p) => (process.platform === 'win32' ? p.toLowerCase() : p);
+    const selfPath = norm(realpathSync(fileURLToPath(import.meta.url)));
+    const entryPath = norm(realpathSync(resolve(process.argv[1])));
     return selfPath === entryPath;
   } catch {
     return false;

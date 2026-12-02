@@ -32,17 +32,19 @@ Official Antigravity Swarm sidecar ([Swarm](sidecar://swarm/swarm_board/))
 
 ## Installation
 
-Symlink (or copy) this repository into your Antigravity plugins directory as `hive`:
+Clone this repository directly into your Antigravity plugins directory as `hive` (avoid symlinks/junctions, as Antigravity's plugin scanner may ignore symlinked plugin directories):
+
+```bash
+# Linux / macOS
+git clone https://github.com/LainZare/agy-hive.git "$HOME/.gemini/config/plugins/hive"
+```
 
 ```powershell
 # Windows (PowerShell)
-New-Item -ItemType Junction -Path "$env:USERPROFILE\.gemini\config\plugins\hive" -Target "<path-to-agy-hive>"
+git clone https://github.com/LainZare/agy-hive.git "$env:USERPROFILE\.gemini\config\plugins\hive"
 ```
 
-```bash
-# macOS / Linux
-ln -s "<path-to-agy-hive>" "$HOME/.gemini/config/plugins/hive"
-```
+> **Linux Server / Remote SSH Note**: Ensure `node` (>= 18) is available on the default `PATH` used by the Antigravity Language Server. No `npm install` step is needed (zero external dependencies).
 
 ## Development & Tests
 

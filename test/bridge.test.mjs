@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, w
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, it } from 'node:test';
-import { sanitizeMemberName, swarmDir, transcriptPath, workerConversationId } from '../lib/paths.mjs';
+import { resolveAppDataDir, sanitizeMemberName, swarmDir, transcriptPath, workerConversationId } from '../lib/paths.mjs';
 import { createSyncEngine } from '../lib/sync-engine.mjs';
 import { createHiveMcpServer } from '../scripts/hive-mcp.mjs';
 
@@ -34,6 +34,22 @@ function writeLive(liveDir, sessionId, record) {
 }
 
 describe('paths helpers', () => {
+  it('resolves appDataDir from sidecar ANTIGRAVITY_EXECUTABLE_DATA_DIR and PLUGIN_DATA', () => {
+    const fromSidecar = resolveAppDataDir({
+      env: {
+        ANTIGRAVITY_EXECUTABLE_DATA_DIR: '/home/dev/.gemini/antigravity/sidecar_data/hive/hive_bridge/data'
+      }
+    });
+    assert.ok(fromSidecar.replace(/\\/g, '/').endsWith('/home/dev/.gemini/antigravity'));
+
+    const fromPlugin = resolveAppDataDir({
+      env: {
+        PLUGIN_DATA: '/home/dev/.gemini/antigravity/plugin_data/hive'
+      }
+    });
+    assert.ok(fromPlugin.replace(/\\/g, '/').endsWith('/home/dev/.gemini/antigravity'));
+  });
+
   it('generates deterministic UUIDv4-formatted worker conversation IDs', () => {
     const id1 = workerConversationId('ext_abc123');
     const id2 = workerConversationId('ext_abc123');
