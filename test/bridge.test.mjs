@@ -317,3 +317,146 @@ describe('soft-merge with native /swarm & MCP tools', () => {
     }
   });
 });
+
+describe('rich board content, multi-turn resume, and Markdown log', () => {
+  it('renders task prompts, action highlights, [max-steps], Turn 2 resume, and full Markdown log', () => {
+    const env = makeTempEnv();
+    try {
+      const parentConv = '55555555-5555-4555-8555-555555555555';
+      const engine = createSyncEngine({
+        appDataDir: env.appDataDir,
+        powertoolsDataDir: env.powertoolsDataDir,
+        checkPidAlive: () => true
+      });
+
+      // Turn 1 hits max steps
+      writeFileSync(join(env.sessDir, 'ext_rich.json'), JSON.stringify({
+        sessionId: 'ext_rich',
+        parentConversationId: parentConv,
+        role: 'quotation-core',
+        model: 'group/auto',
+        permission: 'workspace-write',
+        status: 'completed',
+        step: 12,
+        maxSteps: 12,
+        turns: [
+          {
+            id: 't1',
+            runId: 'run_t1',
+            prompt: 'Explore the quotation module and draft src/core/quotation.ts.',
+            startedAt: 1_700_000_000_000,
+            finishedAt: 1_700_000_050_000,
+            durationMs: 50000,
+            status: 'completed',
+            finalText: 'Reached maximum step limit (12) before final completion.',
+            steps: [
+              {
+                index: 1,
+                text: 'Exploring src/core structure first.',
+                toolCalls: [
+                  { name: 'list_dir', summary: '8 entries in src', ok: true },
+                  { name: 'read_file', summary: 'AGENTS.md (L1-43)', ok: true }
+                ]
+              }
+            ]
+          }
+        ]
+      }));
+      writeLive(env.liveDir, 'ext_rich', {
+        sessionId: 'ext_rich',
+        runId: 'run_t1',
+        parentConversationId: parentConv,
+        role: 'quotation-core',
+        model: 'group/auto',
+        permission: 'workspace-write',
+        status: 'completed',
+        step: 12,
+        maxSteps: 12,
+        startedAt: 1_700_000_000_000,
+        updatedAt: 1_700_000_050_000
+      });
+
+      engine.syncOnce();
+
+      // Turn 2 resumes and completes with real finalText + touchedFiles
+      writeFileSync(join(env.sessDir, 'ext_rich.json'), JSON.stringify({
+        sessionId: 'ext_rich',
+        parentConversationId: parentConv,
+        role: 'quotation-core',
+        model: 'group/auto',
+        permission: 'workspace-write',
+        status: 'completed',
+        step: 18,
+        maxSteps: 30,
+        touchedFiles: [{ path: 'src/core/quotation.ts', added: 220, removed: 5 }],
+        turns: [
+          {
+            id: 't1',
+            runId: 'run_t1',
+            prompt: 'Explore the quotation module and draft src/core/quotation.ts.',
+            startedAt: 1_700_000_000_000,
+            finishedAt: 1_700_000_050_000,
+            durationMs: 50000,
+            status: 'completed',
+            finalText: 'Reached maximum step limit (12) before final completion.',
+            steps: []
+          },
+          {
+            id: 't2',
+            runId: 'run_t2',
+            prompt: 'Write src/core/quotation.ts and export it now.',
+            startedAt: 1_700_000_060_000,
+            finishedAt: 1_700_000_120_000,
+            durationMs: 60000,
+            status: 'completed',
+            finalText: 'Implemented quotation calculator and unit tests.',
+            steps: [
+              {
+                index: 1,
+                text: 'Writing quotation.ts and exports.',
+                toolCalls: [
+                  { name: 'write_file', summary: 'src/core/quotation.ts', ok: true, added: 220, removed: 5 }
+                ]
+              }
+            ]
+          }
+        ]
+      }));
+      writeLive(env.liveDir, 'ext_rich', {
+        sessionId: 'ext_rich',
+        runId: 'run_t2',
+        parentConversationId: parentConv,
+        role: 'quotation-core',
+        model: 'group/auto',
+        permission: 'workspace-write',
+        status: 'completed',
+        step: 18,
+        maxSteps: 30,
+        startedAt: 1_700_000_000_000,
+        updatedAt: 1_700_000_120_000
+      });
+
+      engine.syncOnce();
+
+      const sDir = swarmDir(env.appDataDir, parentConv);
+      const posts = readFileSync(join(sDir, 'board.jsonl'), 'utf8')
+        .trim().split('\n').map((l) => JSON.parse(l));
+      assert.equal(posts.length, 4);
+      assert.match(posts[0].text, /Task: Explore the quotation module/);
+      assert.match(posts[1].text, /\[max-steps\]/);
+      assert.match(posts[1].text, /Actions: read x2/);
+      assert.match(posts[2].text, /Resumed \(Turn 2\)/);
+      assert.match(posts[2].text, /Task: Write src\/core\/quotation\.ts/);
+      assert.match(posts[3].text, /\[done\] quotation-core \(Turn 2\)/);
+      assert.match(posts[3].text, /Implemented quotation calculator/);
+      assert.match(posts[3].text, /Log: .*\/logs\/quotation-core\.md/);
+
+      const logMd = readFileSync(join(sDir, 'logs', 'quotation-core.md'), 'utf8');
+      assert.match(logMd, /## Turn 1/);
+      assert.match(logMd, /## Turn 2/);
+      assert.match(logMd, /Implemented quotation calculator/);
+    } finally {
+      env.cleanup();
+    }
+  });
+});
